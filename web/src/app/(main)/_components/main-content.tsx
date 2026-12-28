@@ -1,0 +1,122 @@
+"use client";
+
+import { type ReactNode, useEffect, useState } from "react";
+
+import { usePathname } from "next/navigation";
+
+import { X } from "lucide-react";
+
+import { TokenBurnRate } from "@/components/token-burn-rate";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { t } from "@/i18n";
+import { api } from "@/lib/api";
+import { getLocalStorageValue, setLocalStorageValue } from "@/lib/local-storage.client";
+import { cn } from "@/lib/utils";
+
+import { SearchDialog } from "./sidebar/search-dialog";
+
+// Task detail pages stay as-is: they bring their own header/Tabs and padding, so no extra global header or padding is stacked here.
+function isFullBleed(pathname: string) {
+  const p = (() => {
+    try {
+      return decodeURIComponent(pathname);
+    } catch {
+      return pathname;
+    }
+  })();
+  // Static export enables trailingSlash, so the list page's own pathname is "/function/tasks/",
+  // strip the trailing slash before the prefix test, or the list page would be mistaken for a detail page and lose the global header.
+  const normalized = p.replace(/\/+$/, "");
+  return normalized.startsWith("/function/tasks/");
+}
+
+const UPDATE_DISMISSED_KEY = "artex-update-dismissed";
+
+export function MainContent({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  // Only set when the backend has the opt-in update check on (ARTEX_UPDATE_CHECK + ARTEX_UPDATE_CHECK_URL) and found a newer release.
+  const [latest, setLatest] = useState("");
+  // Running backend version from /health, shown in the bottom-left corner. "dev (abc1234)" for local builds.
+  const [version, setVersion] = useState("");
+
+  useEffect(() => {
+    api
+      .health()
+      .then((h) => {
+        const l = h.latest_version ?? "";
+        setLatest(l && getLocalStorageValue(UPDATE_DISMISSED_KEY) !== l ? l : "");
+        const v = (h.version ?? "").trim();
+        const commit = h.build?.commit?.slice(0, 7);
+        setVersion(v === "dev" && commit ? `dev (${commit})` : /^\d/.test(v) ? `v${v}` : v);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  // Pinned to the bottom-left corner so the running version is always obvious. pointer-events-none keeps it from blocking the UI.
+  const versionBadge = version ? (
+    <div
+      className="pointer-events-none fixed bottom-2 left-2 z-50 select-none rounded bg-background/70 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums backdrop-blur-sm"
+      title={t("ARTEX backend version")}
+    >
+      {version}
+    </div>
+  ) : null;
+
+  const updateBanner = latest ? (
+    <div className="flex shrink-0 items-center justify-center gap-2 border-b bg-muted/50 px-4 py-1 text-xs">
+      {/* No link: the release source is whatever the operator set in ARTEX_UPDATE_CHECK_URL. */}
+      <span>{t("ARTEX {version} is available from your configured release source.", { version: latest })}</span>
+      <button
+        type="button"
+        aria-label={t("Dismiss update notice")}
+        className="text-muted-foreground hover:text-foreground"
+        onClick={() => {
+          setLocalStorageValue(UPDATE_DISMISSED_KEY, latest);
+          setLatest("");
+        }}
+      >
+        <X className="size-3.5" />
+      </button>
+    </div>
+  ) : null;
+
+  if (isFullBleed(pathname)) {
+    return (
+      <>
+        {updateBanner}
+        {children}
+        {versionBadge}
+        <TokenBurnRate />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {updateBanner}
+      <header
+        className={cn(
+          "flex h-12 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12",
+          "[html[data-navbar-style=sticky]_&]:sticky [html[data-navbar-style=sticky]_&]:top-0 [html[data-navbar-style=sticky]_&]:z-50 [html[data-navbar-style=sticky]_&]:overflow-hidden [html[data-navbar-style=sticky]_&]:rounded-t-[inherit] [html[data-navbar-style=sticky]_&]:bg-background/50 [html[data-navbar-style=sticky]_&]:backdrop-blur-md",
+        )}
+      >
+        <div className="flex w-full items-center justify-between px-4 lg:px-6">
+          <div className="flex items-center gap-1 lg:gap-2">
+            <SidebarTrigger className="-ml-1" />
+            <Separator
+              orientation="vertical"
+              className="mx-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center"
+            />
+            <SearchDialog />
+          </div>
+        </div>
+      </header>
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden p-4 has-data-[content-padding=false]:p-0 md:p-6 md:has-data-[content-padding=false]:p-0">
+        {children}
+      </div>
+      {versionBadge}
+      <TokenBurnRate />
+    </>
+  );
+}
