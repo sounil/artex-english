@@ -87,7 +87,12 @@ func helmTemplate(helm string, values []string) ([]byte, error) {
 		return nil, err
 	}
 	args := []string{"template", "rel", "../deploy/helm/artex", "-n", "artex", "--kube-version", "1.31.0",
-		"--set", "images.tag=test", "--set", "existingSecret=artex-secrets"}
+		"--set", "images.tag=test", "--set", "existingSecret=artex-secrets",
+		// The chart has no default image namespace; any value renders.
+		"--set", "images.artex.repository=registry.test/artex",
+		"--set", "images.runner.repository=registry.test/artex-runner",
+		"--set", "images.worker.repository=registry.test/artex-worker",
+		"--set", "images.egressProxy.repository=registry.test/artex-egress-proxy"}
 	for _, v := range values {
 		args = append(args, "--set-json", v)
 	}
