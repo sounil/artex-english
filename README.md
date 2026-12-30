@@ -8,6 +8,20 @@
 
 </div>
 
+> ## About this edition
+>
+> **`main` (this branch) is an English-only edition with no callbacks to any resource outside your direct control.** All Chinese, Korean and Japanese language support has been removed, and nothing in the code reaches out to upstream repositories, update servers, image registries or other services you do not run yourself: the agent SDK is vendored, the Go module path cannot resolve to a download, and update checks have no default source. See [What is different in this version](#what-is-different-in-this-version) and [Outbound network connections](#outbound-network-connections).
+>
+> **A second edition, based on `linminer/ARTEX070`, is on the [`artex-linminer-english`](https://github.com/sounil/artex-english/tree/artex-linminer-english) branch.** It applies the same treatment: complete removal of Asian languages, and removal of every callback or update from resources outside your direct control. The linminer version also adds features not in the original ARTEX, many of them aimed at defenders, including:
+>
+> - **Proven exploit → portable WAF rule (WAFIR).** A confirmed finding can be turned into a signed, vendor-neutral WAF rule built from the exact exploit that proved it, validated against the real request and carrying its proof, usable as a virtual patch while the real fix ships.
+> - **Verification-grade retests.** A dedicated retester replays the original proof of concept, with a liveness baseline, to show whether the exploit path is actually gone (*Still reproducible / Fixed / Cannot confirm*).
+> - **Evidence-bound findings.** A finding reaches `verified` only when bound proof traffic and verbatim evidence support it, and exploitation skills use non-destructive proof (true/false differentials, bounded timing, benign markers).
+> - **Coverage as a completeness gate.** A blocked or denied response (401/403/429, a WAF) never marks a cell as clean; it is recorded as untested and raised as a gap.
+> - **Root-cause clustering and attack-path adjudication.** Findings that share one defect are grouped under a single remediation, and heuristic links in the attack graph can be checked against the proof of both ends.
+> - **Containment hardening.** Docker-only, fail-closed isolation, a default-deny egress proxy, and a published backdoor / data-exfiltration review.
+> - **Detection material.** Detection rules, an indicator list, a MISP event, an ATT&CK layer and a host-triage tool covering the indicators of both earlier builds and this one.
+
 ---
 
 > ## 🚨 Security & misuse warning — read this first
